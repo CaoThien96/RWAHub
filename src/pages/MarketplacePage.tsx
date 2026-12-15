@@ -1,5 +1,6 @@
-import  { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Search, Filter, Grid, List, SlidersHorizontal, Heart } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import { useMockDataStore } from '@/store/mockDataStore';
 import { useAuthStore } from '@/store/authStore';
 import { useWatchlistStore } from '@/store/watchlistStore';
@@ -18,6 +19,9 @@ const sortOptions = [
 ];
 
 export default function MarketplacePage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const favoritesOnly = searchParams.get('favorites') === '1';
+
   const { assets, loading, loadMoreAssets, filterAssets, fetchAssets } = useMockDataStore();
   const { isAuthenticated, user, openAuthModal } = useAuthStore();
   const assetIds = useWatchlistStore((state) => state.assetIds);
@@ -33,13 +37,37 @@ export default function MarketplacePage() {
     }
   }, [isAuthenticated, user?.id, fetchWatchlist]);
 
+  const setFavoritesOnly = useCallback(
+    (enabled: boolean) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (enabled) {
+            next.set('favorites', '1');
+          } else {
+            next.delete('favorites');
+          }
+          return next;
+        },
+        { replace: true }
+      );
+    },
+    [setSearchParams]
+  );
+
+  useEffect(() => {
+    if (favoritesOnly && !isAuthenticated) {
+      setFavoritesOnly(false);
+      openAuthModal();
+    }
+  }, [favoritesOnly, isAuthenticated, setFavoritesOnly, openAuthModal]);
+
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<AssetCategory | undefined>();
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 1000000]);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
-  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [selectedConditions, setSelectedConditions] = useState<string[]>([]);
   const [sortOption, setSortOption] = useState<'newest' | 'price-low-high' | 'price-high-low' | 'ending-soon'>('newest');
   const [quickViewAsset, setQuickViewAsset] = useState<Asset | null>(null);
@@ -47,27 +75,21 @@ export default function MarketplacePage() {
   const [filteredAssets, setFilteredAssets] = useState<Asset[]>(assets);
 
   useEffect(() => {
-    // Start with all assets
-    let result = [...assets];
-    
-    // Apply category and price range filters first
-    result = filterAssets(selectedCategory, priceRange, verifiedOnly);
-    
-    // Then apply search filter if there's a search query
+    let result = filterAssets(selectedCategory, priceRange, verifiedOnly);
+
     if (searchQuery.trim()) {
-      result = result.filter(asset => 
-        asset.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        asset.description.toLowerCase().includes(searchQuery.toLowerCase())
+      result = result.filter(
+        (asset) =>
+          asset.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          asset.description.toLowerCase().includes(searchQuery.toLowerCase())
       );
     }
 
     if (favoritesOnly) {
       result = result.filter((asset) => assetIds.includes(asset.id));
     }
-    
-    // Finally apply sorting
+
     result = sortAssets(result, sortOption);
-    
     setFilteredAssets(result);
   }, [assets, searchQuery, selectedCategory, priceRange, verifiedOnly, favoritesOnly, assetIds, sortOption]);
 
@@ -89,6 +111,18 @@ export default function MarketplacePage() {
     }
   };
 
+  const handleViewChange = (view: 'all' | 'favorites') => {
+    if (view === 'favorites') {
+      if (!isAuthenticated) {
+        openAuthModal();
+        return;
+      }
+      setFavoritesOnly(true);
+      return;
+    }
+    setFavoritesOnly(false);
+  };
+
   return (
     <div className="min-h-screen bg-neutral-50 mt-8">
       <div className="container-custom py-8">
@@ -100,7 +134,7 @@ export default function MarketplacePage() {
         </div>
 
         {/* Search and Filter Bar */}
-        <div className="flex flex-col md:flex-row gap-4 items-start md:items-center mb-6">
+        <div className="flex flex-col md:flex-row gap-4 items-start md:items-center mb-4">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-neutral-400" size={20} />
             <input
@@ -119,20 +153,6 @@ export default function MarketplacePage() {
             >
               <Filter size={20} />
               Filters
-            </Button>
-            <Button
-              onClick={() => {
-                if (!isAuthenticated) {
-                  openAuthModal();
-                  return;
-                }
-                setFavoritesOnly((prev) => !prev);
-              }}
-              variant={favoritesOnly ? 'primary' : 'outline'}
-              className="flex items-center gap-2"
-            >
-              <Heart size={18} className={favoritesOnly ? 'fill-current' : ''} />
-              Favorites
             </Button>
             <div className="hidden md:flex items-center gap-2">
               <button
@@ -154,7 +174,7 @@ export default function MarketplacePage() {
                 onChange={(e) => setSortOption(e.target.value as any)}
                 className="w-full md:w-auto px-3 py-2 rounded-lg border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
               >
-                {sortOptions.map(option => (
+                {sortOptions.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
                   </option>
@@ -162,6 +182,44 @@ export default function MarketplacePage() {
               </select>
             </div>
           </div>
+        </div>
+
+        {/* All | Favorites segmented control */}
+        <div
+          className="inline-flex items-center p-1 mb-6 rounded-lg border border-neutral-200 bg-white"
+          role="tablist"
+          aria-label="Marketplace view"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!favoritesOnly}
+            onClick={() => handleViewChange('all')}
+            className={`px-4 py-1.5 text-sm rounded-md transition-colors ${
+              !favoritesOnly
+                ? 'bg-primary-100 text-primary-800 font-medium'
+                : 'text-neutral-600 hover:text-primary-800'
+            }`}
+          >
+            All
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={favoritesOnly}
+            onClick={() => handleViewChange('favorites')}
+            className={`px-4 py-1.5 text-sm rounded-md transition-colors flex items-center gap-1.5 ${
+              favoritesOnly
+                ? 'bg-primary-100 text-primary-800 font-medium'
+                : 'text-neutral-600 hover:text-primary-800'
+            }`}
+          >
+            <Heart size={14} className={favoritesOnly ? 'fill-current' : ''} />
+            Favorites
+            {isAuthenticated && assetIds.length > 0 && (
+              <span className="text-xs text-neutral-500">({assetIds.length})</span>
+            )}
+          </button>
         </div>
 
         {/* Mobile Filter Button */}
@@ -177,19 +235,18 @@ export default function MarketplacePage() {
         </div>
 
         {/* Category Filter */}
-        <CategoryFilter 
-          selectedCategory={selectedCategory} 
-          onCategoryChange={setSelectedCategory} 
+        <CategoryFilter
+          selectedCategory={selectedCategory}
+          onCategoryChange={setSelectedCategory}
         />
 
         <div className="flex flex-col md:flex-row gap-6">
-          {/* Desktop Filters */}
           <MarketplaceFilters
             isOpen={isFilterOpen}
             onClose={() => setIsFilterOpen(false)}
             selectedCategory={selectedCategory}
             onCategoryChange={setSelectedCategory}
-                    priceRange={priceRange} 
+            priceRange={priceRange}
             onPriceRangeChange={setPriceRange}
             verifiedOnly={verifiedOnly}
             onVerifiedChange={setVerifiedOnly}
@@ -197,7 +254,6 @@ export default function MarketplacePage() {
             onConditionChange={setSelectedConditions}
           />
 
-          {/* Asset Grid */}
           <div className="flex-1">
             <AssetGrid
               assets={filteredAssets}
@@ -205,12 +261,21 @@ export default function MarketplacePage() {
               loading={loading}
               onLoadMore={loadMoreAssets}
               onQuickView={setQuickViewAsset}
+              emptyTitle={
+                favoritesOnly ? 'No saved assets yet' : 'No assets found matching your criteria'
+              }
+              emptyDescription={
+                favoritesOnly
+                  ? 'Tap the heart on any asset to add it to your favorites.'
+                  : undefined
+              }
+              emptyActionLabel={favoritesOnly ? 'Browse all assets' : undefined}
+              onEmptyAction={favoritesOnly ? () => setFavoritesOnly(false) : undefined}
             />
           </div>
         </div>
       </div>
 
-      {/* Quick View Modal */}
       <QuickViewModal
         asset={quickViewAsset}
         onClose={() => setQuickViewAsset(null)}
