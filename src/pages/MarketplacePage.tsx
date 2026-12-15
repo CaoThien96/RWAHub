@@ -1,6 +1,8 @@
 import  { useState, useEffect } from 'react';
-import { Search, Filter, Grid, List, SlidersHorizontal } from 'lucide-react';
+import { Search, Filter, Grid, List, SlidersHorizontal, Heart } from 'lucide-react';
 import { useMockDataStore } from '@/store/mockDataStore';
+import { useAuthStore } from '@/store/authStore';
+import { useWatchlistStore } from '@/store/watchlistStore';
 import { Button } from '@/components/ui/Button';
 import { AssetCategory, Asset } from '@/types';
 import { CategoryFilter } from '@/components/marketplace/CategoryFilter';
@@ -17,16 +19,27 @@ const sortOptions = [
 
 export default function MarketplacePage() {
   const { assets, loading, loadMoreAssets, filterAssets, fetchAssets } = useMockDataStore();
+  const { isAuthenticated, user, openAuthModal } = useAuthStore();
+  const assetIds = useWatchlistStore((state) => state.assetIds);
+  const fetchWatchlist = useWatchlistStore((state) => state.fetchWatchlist);
 
   useEffect(() => {
     fetchAssets();
   }, [fetchAssets]);
+
+  useEffect(() => {
+    if (isAuthenticated && user?.id) {
+      fetchWatchlist(user.id);
+    }
+  }, [isAuthenticated, user?.id, fetchWatchlist]);
+
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<AssetCategory | undefined>();
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 1000000]);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [selectedConditions, setSelectedConditions] = useState<string[]>([]);
   const [sortOption, setSortOption] = useState<'newest' | 'price-low-high' | 'price-high-low' | 'ending-soon'>('newest');
   const [quickViewAsset, setQuickViewAsset] = useState<Asset | null>(null);
@@ -47,12 +60,16 @@ export default function MarketplacePage() {
         asset.description.toLowerCase().includes(searchQuery.toLowerCase())
       );
     }
+
+    if (favoritesOnly) {
+      result = result.filter((asset) => assetIds.includes(asset.id));
+    }
     
     // Finally apply sorting
     result = sortAssets(result, sortOption);
     
     setFilteredAssets(result);
-  }, [assets, searchQuery, selectedCategory, priceRange, verifiedOnly, sortOption]);
+  }, [assets, searchQuery, selectedCategory, priceRange, verifiedOnly, favoritesOnly, assetIds, sortOption]);
 
   const sortAssets = (assetsToSort: Asset[], sortBy: string) => {
     switch (sortBy) {
@@ -102,6 +119,20 @@ export default function MarketplacePage() {
             >
               <Filter size={20} />
               Filters
+            </Button>
+            <Button
+              onClick={() => {
+                if (!isAuthenticated) {
+                  openAuthModal();
+                  return;
+                }
+                setFavoritesOnly((prev) => !prev);
+              }}
+              variant={favoritesOnly ? 'primary' : 'outline'}
+              className="flex items-center gap-2"
+            >
+              <Heart size={18} className={favoritesOnly ? 'fill-current' : ''} />
+              Favorites
             </Button>
             <div className="hidden md:flex items-center gap-2">
               <button
