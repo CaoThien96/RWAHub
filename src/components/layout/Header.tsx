@@ -1,10 +1,11 @@
 import { useState, useEffect, type MouseEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X, LogOut, ExternalLink } from 'lucide-react';
+import { Menu, X, LogOut, ExternalLink, Heart } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AnimatedLogo } from '../AnimatedLogo';
 import { useAuthStore } from '@/store/authStore';
+import { useWatchlistStore } from '@/store/watchlistStore';
 
 // Assuming AnimatedLogoProps is defined elsewhere and includes className
 interface AnimatedLogoProps {
@@ -17,7 +18,10 @@ export const Header = () => {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const { isAuthenticated, logout, openAuthModal } = useAuthStore();
+  const { isAuthenticated, user, logout, openAuthModal } = useAuthStore();
+  const assetIds = useWatchlistStore((state) => state.assetIds);
+  const fetchWatchlist = useWatchlistStore((state) => state.fetchWatchlist);
+  const clearWatchlist = useWatchlistStore((state) => state.clear);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -31,6 +35,14 @@ export const Header = () => {
   useEffect(() => {
     setIsMobileMenuOpen(false);
   }, [location]);
+
+  useEffect(() => {
+    if (isAuthenticated && user?.id) {
+      fetchWatchlist(user.id);
+    } else {
+      clearWatchlist();
+    }
+  }, [isAuthenticated, user?.id, fetchWatchlist, clearWatchlist]);
 
   const handleOpenAuthModal = () => {
     openAuthModal();
@@ -48,6 +60,7 @@ export const Header = () => {
     try {
       setIsLoggingOut(true);
       await logout();
+      clearWatchlist();
       navigate('/');
     } catch (error) {
       console.error('Logout failed:', error);
@@ -56,10 +69,31 @@ export const Header = () => {
     }
   };
 
+  const renderFavoriteCount = () => {
+    if (!isAuthenticated) return null;
+
+    return (
+      <Link
+        to="/marketplace?favorites=1"
+        className="relative flex items-center text-neutral-600 hover:text-error-500 transition-colors"
+        aria-label={`${assetIds.length} favorites`}
+        title="View favorites"
+      >
+        <Heart size={20} className={assetIds.length > 0 ? 'fill-error-500 text-error-500' : ''} />
+        {assetIds.length > 0 && (
+          <span className="absolute -top-2 -right-2 min-w-[1.125rem] h-[1.125rem] px-1 rounded-full bg-error-500 text-white text-[10px] leading-[1.125rem] text-center font-medium">
+            {assetIds.length}
+          </span>
+        )}
+      </Link>
+    );
+  };
+
   const renderAuthButton = () => {
     if (isAuthenticated) {
       return (
         <div className="flex items-center gap-4">
+          {renderFavoriteCount()}
           <Link
             to="/dashboard"
             className="text-sm text-neutral-600 hover:text-blue-600"

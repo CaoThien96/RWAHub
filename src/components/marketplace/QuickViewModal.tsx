@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { X, Check } from 'lucide-react';
 import { Asset } from '@/types';
 import { Button } from '@/components/ui/Button';
+import { FavoriteButton } from '@/components/FavoriteButton';
 import { useNavigate } from 'react-router-dom';
 
 interface QuickViewModalProps {
@@ -70,7 +71,10 @@ export const QuickViewModal = ({ asset, onClose }: QuickViewModalProps) => {
               </div>
             </div>
             <div className="p-6 md:p-8">
-              <h2 className="text-2xl font-bold mb-2">{asset.title}</h2>
+              <div className="flex items-start justify-between gap-3 mb-2 pr-10">
+                <h2 className="text-2xl font-bold">{asset.title}</h2>
+                <FavoriteButton assetId={asset.id} className="shrink-0" />
+              </div>
               <p className="text-neutral-500 capitalize mb-4">{asset.category.replace('-', ' ')}</p>
               
               <div className="mb-6">

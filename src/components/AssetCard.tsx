@@ -1,10 +1,13 @@
-import { Check } from 'lucide-react';
+import React from 'react';
+import { Check, Heart } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Asset } from '../types';
 import { formatCurrency } from '../utils/formatters';
 import { Badge } from './ui/Badge';
 import { Card } from './ui/Card';
 import { Button } from './ui/Button';
+import { useAuthStore } from '@/store/authStore';
+import { useWatchlistStore } from '@/store/watchlistStore';
 
 interface AssetCardProps {
   asset: Asset;
@@ -14,6 +17,22 @@ interface AssetCardProps {
 
 export const AssetCard = ({ asset, onQuickView, onBuyClick }: AssetCardProps) => {
   const { title, category, price, imageUrl, isVerified, listingType, auctionEndTime } = asset;
+  const { isAuthenticated, user, openAuthModal } = useAuthStore();
+  const isFavorited = useWatchlistStore((state) => state.isFavorited(asset.id));
+  const toggleFavorite = useWatchlistStore((state) => state.toggleFavorite);
+
+  const handleFavoriteClick = async (event: React.MouseEvent) => {
+    event.stopPropagation();
+    if (!isAuthenticated || !user) {
+      openAuthModal();
+      return;
+    }
+    try {
+      await toggleFavorite(user.id, asset.id);
+    } catch {
+      // Error is stored in watchlistStore; UI stays on current favorite state
+    }
+  };
 
   const getActionButton = () => {
     switch (listingType) {
@@ -32,20 +51,35 @@ export const AssetCard = ({ asset, onQuickView, onBuyClick }: AssetCardProps) =>
     <Card interactive className="h-full flex flex-col">
       <div className="flex flex-col h-full">
         <div 
-          className="relative overflow-hidden h-48 md:h-64 cursor-pointer"
+          className="group relative overflow-hidden h-48 md:h-64 cursor-pointer"
           onClick={() => onQuickView?.(asset)}
         >
           <img 
             src={imageUrl} 
             alt={title} 
-            className="w-full h-full object-cover transition-transform duration-500 hover:scale-110"
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
           />
           {isVerified && (
             <div className="validator-badge shadow-md">
               <Check size={16} />
             </div>
           )}
-          <div className="absolute bottom-0 left-0 right-0 px-3 py-2 bg-gradient-to-t from-black/70 to-transparent">
+          <button
+            type="button"
+            aria-label={isFavorited ? 'Remove from favorites' : 'Add to favorites'}
+            onClick={handleFavoriteClick}
+            className={`absolute bottom-3 right-3 z-10 p-2 rounded-full bg-white/95 text-neutral-600 hover:text-error-500 shadow-sm transition-all ${
+              isFavorited
+                ? 'opacity-100'
+                : 'opacity-100 md:opacity-0 md:group-hover:opacity-100'
+            }`}
+          >
+            <Heart
+              size={18}
+              className={isFavorited ? 'fill-error-500 text-error-500' : ''}
+            />
+          </button>
+          <div className="absolute bottom-0 left-0 right-0 px-3 py-2 bg-gradient-to-t from-black/70 to-transparent pointer-events-none">
             <Badge 
               variant={listingType === 'auction' ? 'primary' : 
                       listingType === 'fixed' ? 'success' : 

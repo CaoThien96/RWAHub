@@ -11,6 +11,10 @@ interface AssetGridProps {
   loading: boolean;
   onLoadMore: () => void;
   onQuickView: (asset: Asset) => void;
+  emptyTitle?: string;
+  emptyDescription?: string;
+  emptyActionLabel?: string;
+  onEmptyAction?: () => void;
 }
 
 export const AssetGrid = ({
@@ -19,11 +23,23 @@ export const AssetGrid = ({
   loading,
   onLoadMore,
   onQuickView,
+  emptyTitle = 'No assets found matching your criteria',
+  emptyDescription,
+  emptyActionLabel,
+  onEmptyAction,
 }: AssetGridProps) => {
   if (assets.length === 0) {
     return (
-      <div className="col-span-full text-center py-12">
-        <p className="text-neutral-500 text-lg">No assets found matching your criteria</p>
+      <div className="col-span-full text-center py-12 px-4">
+        <p className="text-neutral-700 text-lg font-medium">{emptyTitle}</p>
+        {emptyDescription && (
+          <p className="text-neutral-500 mt-2 max-w-md mx-auto">{emptyDescription}</p>
+        )}
+        {emptyActionLabel && onEmptyAction && (
+          <Button onClick={onEmptyAction} variant="outline" className="mt-6">
+            {emptyActionLabel}
+          </Button>
+        )}
       </div>
     );
   }

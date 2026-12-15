@@ -9,6 +9,7 @@ class MockDatabase {
     this.transactions = new Map();
     this.validationRequests = new Map();
     this.validatorApplications = new Map();
+    this.watchlists = new Map();
     this.initializeData();
   }
 
@@ -328,6 +329,33 @@ class MockDatabase {
   initializeUsers() {
     const mockUsers = [
       {
+        id: '1',
+        email: 'demo@example.com',
+        name: 'Demo User',
+        avatar: 'https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg',
+        roles: ['buyer'],
+        kyc: {
+          status: 'verified',
+          documents: {},
+          verifiedAt: new Date('2024-01-01'),
+        },
+        wallet: {
+          address: '0xdemo000000000000000000000000000000000001',
+          balance: 10000,
+          currency: 'USDT',
+        },
+        stats: {
+          assetsListed: 0,
+          assetsSold: 0,
+          assetsBought: 0,
+          totalValue: 0,
+          rating: 0,
+          reviews: 0,
+        },
+        createdAt: new Date('2024-01-01'),
+        updatedAt: new Date('2024-01-01'),
+      },
+      {
         id: 'user1',
         email: 'john@example.com',
         name: 'John Smith',
@@ -374,6 +402,34 @@ class MockDatabase {
     const { logger } = require('../config/logger');
     logger.info({ theme, data: log_text }, 'database log');
   }
+
+  // Watchlist methods
+  getWatchlist(userId) {
+    const watchlist = this.watchlists.get(userId);
+    return watchlist ? Array.from(watchlist) : [];
+  }
+
+  addToWatchlist(userId, assetId) {
+    if (!this.watchlists.has(userId)) {
+      this.watchlists.set(userId, new Set());
+    }
+    const watchlist = this.watchlists.get(userId);
+    if (watchlist.has(assetId)) {
+      return false;
+    }
+    watchlist.add(assetId);
+    return true;
+  }
+
+  removeFromWatchlist(userId, assetId) {
+    const watchlist = this.watchlists.get(userId);
+    if (!watchlist || !watchlist.has(assetId)) {
+      return false;
+    }
+    watchlist.delete(assetId);
+    return true;
+  }
+
   // Asset methods
   getValidatedAssets(filters = {}) {
     let assets = Array.from(this.assets.values());
