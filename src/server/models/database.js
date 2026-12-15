@@ -9,6 +9,7 @@ class MockDatabase {
     this.transactions = new Map();
     this.validationRequests = new Map();
     this.validatorApplications = new Map();
+    this.watchlists = new Map();
     this.initializeData();
   }
 
@@ -401,6 +402,34 @@ class MockDatabase {
     const { logger } = require('../config/logger');
     logger.info({ theme, data: log_text }, 'database log');
   }
+
+  // Watchlist methods
+  getWatchlist(userId) {
+    const watchlist = this.watchlists.get(userId);
+    return watchlist ? Array.from(watchlist) : [];
+  }
+
+  addToWatchlist(userId, assetId) {
+    if (!this.watchlists.has(userId)) {
+      this.watchlists.set(userId, new Set());
+    }
+    const watchlist = this.watchlists.get(userId);
+    if (watchlist.has(assetId)) {
+      return false;
+    }
+    watchlist.add(assetId);
+    return true;
+  }
+
+  removeFromWatchlist(userId, assetId) {
+    const watchlist = this.watchlists.get(userId);
+    if (!watchlist || !watchlist.has(assetId)) {
+      return false;
+    }
+    watchlist.delete(assetId);
+    return true;
+  }
+
   // Asset methods
   getValidatedAssets(filters = {}) {
     let assets = Array.from(this.assets.values());
