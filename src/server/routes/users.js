@@ -24,4 +24,31 @@ router.get('/:userId/watchlist', (req, res) => {
   }
 });
 
+// POST /api/users/:userId/watchlist/:assetId
+router.post('/:userId/watchlist/:assetId', (req, res) => {
+  try {
+    const { userId, assetId } = req.params;
+
+    const user = db.users.get(userId);
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    const asset = db.getAssetById(assetId);
+    if (!asset) {
+      return res.status(404).json({ error: 'Asset not found' });
+    }
+
+    const added = db.addToWatchlist(userId, assetId);
+    if (!added) {
+      return res.status(409).json({ error: 'Asset already in watchlist' });
+    }
+
+    res.status(201).json({ message: 'Asset added to watchlist', asset });
+  } catch (error) {
+    console.error('Error adding to watchlist:', error);
+    res.status(500).json({ error: 'Failed to add to watchlist' });
+  }
+});
+
 module.exports = router;
