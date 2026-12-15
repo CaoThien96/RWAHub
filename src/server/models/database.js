@@ -328,6 +328,33 @@ class MockDatabase {
   initializeUsers() {
     const mockUsers = [
       {
+        id: '1',
+        email: 'demo@example.com',
+        name: 'Demo User',
+        avatar: 'https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg',
+        roles: ['buyer'],
+        kyc: {
+          status: 'verified',
+          documents: {},
+          verifiedAt: new Date('2024-01-01'),
+        },
+        wallet: {
+          address: '0xdemo000000000000000000000000000000000001',
+          balance: 10000,
+          currency: 'USDT',
+        },
+        stats: {
+          assetsListed: 0,
+          assetsSold: 0,
+          assetsBought: 0,
+          totalValue: 0,
+          rating: 0,
+          reviews: 0,
+        },
+        createdAt: new Date('2024-01-01'),
+        updatedAt: new Date('2024-01-01'),
+      },
+      {
         id: 'user1',
         email: 'john@example.com',
         name: 'John Smith',
