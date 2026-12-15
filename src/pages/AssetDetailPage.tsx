@@ -4,6 +4,7 @@ import { ArrowLeft, Clock, Wallet, Repeat, CreditCard, Check, X, ExternalLink } 
 import { motion } from 'framer-motion';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
+import { FavoriteButton } from '../components/FavoriteButton';
 import { useMockDataStore } from '@/store/mockDataStore';
 import { formatCurrency, formatDate } from '../utils/formatters';
 import { fetchAssetByIdFromApi } from '@/utils/apiAssets';
@@ -133,16 +134,19 @@ const AssetDetailPage = () => {
               className="flex flex-col h-full"
             >
               <div>
-                <div className="flex justify-between items-start mb-2">
+                <div className="flex justify-between items-start gap-3 mb-2">
                   <h1 className="text-3xl font-bold text-primary-800">{title}</h1>
-                  <Badge 
-                    variant={listingType === 'auction' ? 'primary' : 
-                            listingType === 'fixed' ? 'success' : 
-                            listingType === 'swap' ? 'secondary' : 'error'}
-                    className="capitalize"
-                  >
-                    {listingType}
-                  </Badge>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <FavoriteButton assetId={asset.id} />
+                    <Badge 
+                      variant={listingType === 'auction' ? 'primary' : 
+                              listingType === 'fixed' ? 'success' : 
+                              listingType === 'swap' ? 'secondary' : 'error'}
+                      className="capitalize"
+                    >
+                      {listingType}
+                    </Badge>
+                  </div>
                 </div>
                 <p className="text-neutral-600 capitalize">{category.replace('-', ' ')}</p>
               </div>

@@ -73,17 +73,19 @@ export const Header = () => {
     if (!isAuthenticated) return null;
 
     return (
-      <div
-        className="relative flex items-center text-neutral-600"
+      <Link
+        to="/marketplace?favorites=1"
+        className="relative flex items-center text-neutral-600 hover:text-error-500 transition-colors"
         aria-label={`${assetIds.length} favorites`}
+        title="View favorites"
       >
-        <Heart size={20} />
+        <Heart size={20} className={assetIds.length > 0 ? 'fill-error-500 text-error-500' : ''} />
         {assetIds.length > 0 && (
           <span className="absolute -top-2 -right-2 min-w-[1.125rem] h-[1.125rem] px-1 rounded-full bg-error-500 text-white text-[10px] leading-[1.125rem] text-center font-medium">
             {assetIds.length}
           </span>
         )}
-      </div>
+      </Link>
     );
   };
 
