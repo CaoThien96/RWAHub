@@ -51,4 +51,26 @@ router.post('/:userId/watchlist/:assetId', (req, res) => {
   }
 });
 
+// DELETE /api/users/:userId/watchlist/:assetId
+router.delete('/:userId/watchlist/:assetId', (req, res) => {
+  try {
+    const { userId, assetId } = req.params;
+
+    const user = db.users.get(userId);
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    const removed = db.removeFromWatchlist(userId, assetId);
+    if (!removed) {
+      return res.status(404).json({ error: 'Asset not in watchlist' });
+    }
+
+    res.status(200).json({ message: 'Asset removed from watchlist' });
+  } catch (error) {
+    console.error('Error removing from watchlist:', error);
+    res.status(500).json({ error: 'Failed to remove from watchlist' });
+  }
+});
+
 module.exports = router;
