@@ -1,10 +1,13 @@
-import { Check } from 'lucide-react';
+import React from 'react';
+import { Check, Heart } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Asset } from '../types';
 import { formatCurrency } from '../utils/formatters';
 import { Badge } from './ui/Badge';
 import { Card } from './ui/Card';
 import { Button } from './ui/Button';
+import { useAuthStore } from '@/store/authStore';
+import { useWatchlistStore } from '@/store/watchlistStore';
 
 interface AssetCardProps {
   asset: Asset;
@@ -14,6 +17,22 @@ interface AssetCardProps {
 
 export const AssetCard = ({ asset, onQuickView, onBuyClick }: AssetCardProps) => {
   const { title, category, price, imageUrl, isVerified, listingType, auctionEndTime } = asset;
+  const { isAuthenticated, user, openAuthModal } = useAuthStore();
+  const isFavorited = useWatchlistStore((state) => state.isFavorited(asset.id));
+  const toggleFavorite = useWatchlistStore((state) => state.toggleFavorite);
+
+  const handleFavoriteClick = async (event: React.MouseEvent) => {
+    event.stopPropagation();
+    if (!isAuthenticated || !user) {
+      openAuthModal();
+      return;
+    }
+    try {
+      await toggleFavorite(user.id, asset.id);
+    } catch {
+      // Error is stored in watchlistStore; UI stays on current favorite state
+    }
+  };
 
   const getActionButton = () => {
     switch (listingType) {
@@ -40,6 +59,17 @@ export const AssetCard = ({ asset, onQuickView, onBuyClick }: AssetCardProps) =>
             alt={title} 
             className="w-full h-full object-cover transition-transform duration-500 hover:scale-110"
           />
+          <button
+            type="button"
+            aria-label={isFavorited ? 'Remove from favorites' : 'Add to favorites'}
+            onClick={handleFavoriteClick}
+            className="absolute top-2 right-2 z-10 p-2 rounded-full bg-white/90 text-neutral-600 hover:text-error-500 shadow-sm transition-colors"
+          >
+            <Heart
+              size={18}
+              className={isFavorited ? 'fill-error-500 text-error-500' : ''}
+            />
+          </button>
           {isVerified && (
             <div className="validator-badge shadow-md">
               <Check size={16} />
